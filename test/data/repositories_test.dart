@@ -32,6 +32,7 @@ void main() {
         const BreakConfig(
           microInterval: Duration(minutes: 25),
           snoozeBudget: 1,
+          deferCap: Duration(minutes: 30),
           workDays: {1, 3, 5},
           strictMode: false,
         ),
@@ -39,9 +40,30 @@ void main() {
       final loaded = await repo.loadConfig();
       expect(loaded.microInterval, const Duration(minutes: 25));
       expect(loaded.snoozeBudget, 1);
+      expect(loaded.deferCap, const Duration(minutes: 30));
       expect(loaded.workDays, {1, 3, 5});
       expect(loaded.strictMode, isFalse);
+
+      await repo.saveConfig(loaded.copyWith(deferCap: null));
+      expect((await repo.loadConfig()).deferCap, isNull);
     });
+
+    test(
+      'legacy config without meetingDeferCapMs defaults to unlimited',
+      () async {
+        final repo = SettingsRepository(db);
+        await db
+            .into(db.settingRows)
+            .insert(
+              SettingRowsCompanion.insert(
+                key: 'break_config',
+                value: '{"deferCapMs": 900000}',
+              ),
+            );
+        final loaded = await repo.loadConfig();
+        expect(loaded.deferCap, isNull);
+      },
+    );
 
     test('falls back to defaults on a corrupt config row', () async {
       final repo = SettingsRepository(db);

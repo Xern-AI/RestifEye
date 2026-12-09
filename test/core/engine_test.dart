@@ -482,13 +482,36 @@ void main() {
       expect(rig.engine.phase, isA<InBreak>());
     });
 
-    test('the deferral cap forces the break even if still busy', () {
+    test('default config pauses for the entire meeting duration', () {
       final rig = Rig();
+      rig.run(const Duration(minutes: 90), const TickInput(busy: true));
+      expect(
+        rig.eventsOf<BreakStarted>(),
+        isEmpty,
+        reason: 'long meetings must not be interrupted at 15 min by default',
+      );
+      expect(rig.engine.phase, isA<Deferred>());
+
+      rig.run(const Duration(seconds: 1));
+      expect(rig.engine.phase, isA<Warning>());
+      rig.run(const Duration(seconds: 16));
+      final phase = rig.engine.phase as InBreak;
+      expect(
+        phase.kind,
+        BreakKind.long,
+        reason: 'a long break that came due mid-meeting absorbs the micro',
+      );
+    });
+
+    test('an explicit deferral cap forces the break even if still busy', () {
+      final rig = Rig(
+        config: const BreakConfig(deferCap: Duration(minutes: 15)),
+      );
       rig.run(const Duration(minutes: 40), const TickInput(busy: true));
       expect(
         rig.eventsOf<BreakStarted>(),
         isNotEmpty,
-        reason: 'cap (15 min) must have forced the break',
+        reason: 'configured cap (15 min) must force the break',
       );
     });
   });
