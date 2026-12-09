@@ -46,6 +46,14 @@ enum BodyMode {
   buttKicks,
   shadowBox,
   jumpRope,
+  bicepCurls,
+  overheadPress,
+  lateralRaises,
+  bentOverRow,
+  tricepExtension,
+  weightedShrugs,
+  gobletSquat,
+  weightedCalfRaise,
 }
 
 /// A friendly round-headed figure animating the given exercise.
@@ -122,6 +130,7 @@ class BodyArtPainter extends CustomPainter {
       case BodyMode.legExtension:
         props.chair(0.42, 0.6);
       case BodyMode.calfRaise:
+      case BodyMode.weightedCalfRaise:
       case BodyMode.heelToeWalk:
       case BodyMode.jumpRope:
       case BodyMode.buttKicks:
@@ -420,6 +429,67 @@ class BodyArtPainter extends CustomPainter {
           armOut: 0.95,
           armBend: -0.95,
         );
+
+      case BodyMode.bicepCurls:
+        return FigureRig(
+          armOut: 0.18,
+          armBend: 0.1 + phase * 2.15,
+          legOut: 0.1,
+        );
+
+      case BodyMode.weightedShrugs:
+        return FigureRig(
+          shoulderLift: phase * 0.05,
+          armOut: 0.16,
+          armBend: 0.05,
+          legOut: 0.1,
+        );
+
+      case BodyMode.overheadPress:
+        return FigureRig(
+          armOut: 1.85 + phase * 0.95,
+          armBend: 1.35 - phase * 1.25,
+          legOut: 0.1,
+        );
+
+      case BodyMode.lateralRaises:
+        return FigureRig(
+          armOut: 0.18 + phase * 1.38,
+          armBend: 0.15,
+          legOut: 0.1,
+        );
+
+      case BodyMode.bentOverRow:
+        return FigureRig(
+          hip: const Offset(0.42, 0.65),
+          torsoAngle: 0.72,
+          legOut: 0.14,
+          legBend: -0.14,
+          armL: Limb.aim(pi + 0.05 + phase * 0.65, bend: -phase * 0.85),
+          armR: Limb.aim(pi - 0.05 + phase * 0.65, bend: -phase * 0.85),
+        );
+
+      case BodyMode.tricepExtension:
+        return FigureRig(armOut: 2.85, armBend: 0.2 + phase * 1.8, legOut: 0.1);
+
+      case BodyMode.weightedCalfRaise:
+        return FigureRig(
+          hip: Offset(0.5, 0.68 - phase * 0.05),
+          legOut: 0.08,
+          armOut: 0.18,
+          armBend: 0.05,
+        );
+
+      case BodyMode.gobletSquat:
+        final depth = 0.12 + phase * 0.5;
+        return FigureRig(
+          hip: Offset(0.5, 0.62 + phase * 0.1),
+          legOut: depth,
+          legBend: -depth,
+          torsoAngle: phase * 0.16,
+          armOut: 0.35,
+          armBend: 1.9,
+        );
     }
   }
 
@@ -453,6 +523,26 @@ class BodyArtPainter extends CustomPainter {
           canvas.drawLine(foot, Offset(foot.dx + u * 0.07, toes), prop);
         }
 
+      case BodyMode.weightedCalfRaise:
+        final toes = size.height * 0.95;
+        for (final foot in [p.footL, p.footR]) {
+          canvas.drawLine(foot, Offset(foot.dx + u * 0.07, toes), prop);
+        }
+        _dumbbell(canvas, p.handL, u, prop);
+        _dumbbell(canvas, p.handR, u, prop);
+
+      case BodyMode.bicepCurls:
+      case BodyMode.overheadPress:
+      case BodyMode.lateralRaises:
+      case BodyMode.bentOverRow:
+      case BodyMode.weightedShrugs:
+        _dumbbell(canvas, p.handL, u, prop);
+        _dumbbell(canvas, p.handR, u, prop);
+
+      case BodyMode.tricepExtension:
+      case BodyMode.gobletSquat:
+        _dumbbell(canvas, (p.handL + p.handR) / 2, u, prop, scale: 1.25);
+
       case BodyMode.ankleCircles:
         canvas.drawOval(
           Rect.fromCenter(
@@ -480,6 +570,34 @@ class BodyArtPainter extends CustomPainter {
       case _:
         break;
     }
+  }
+
+  void _dumbbell(
+    Canvas canvas,
+    Offset center,
+    double u,
+    Paint prop, {
+    double scale = 1.0,
+  }) {
+    final weight = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = u * 0.026
+      ..color = scheme.secondary;
+    final halfBar = u * 0.036 * scale;
+    final plate = u * 0.022 * scale;
+    canvas
+      ..drawLine(center - Offset(halfBar, 0), center + Offset(halfBar, 0), prop)
+      ..drawLine(
+        center + Offset(-halfBar, -plate),
+        center + Offset(-halfBar, plate),
+        weight,
+      )
+      ..drawLine(
+        center + Offset(halfBar, -plate),
+        center + Offset(halfBar, plate),
+        weight,
+      );
   }
 
   @override

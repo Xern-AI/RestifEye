@@ -29,6 +29,7 @@ class SettingsRepository {
 
   /// Ceiling on exercise intensity, stored as an [ExerciseIntensity] name.
   static const keyMaxIntensity = 'max_exercise_intensity';
+  static const flagWeightLifting = 'weight_lifting_enabled';
 
   /// Rolling window of recent break responses, comma-separated, behind the
   /// tray mood. Not a flag — see [readValue]/[writeValue].

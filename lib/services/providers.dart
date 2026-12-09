@@ -371,6 +371,7 @@ class GeneralSettings {
     required this.pauseDuringMedia,
     required this.moodIndicator,
     required this.maxIntensity,
+    required this.weightLifting,
   });
 
   final bool autostart;
@@ -387,6 +388,9 @@ class GeneralSettings {
   /// The most demanding exercise the user wants to be offered.
   final ExerciseIntensity maxIntensity;
 
+  /// Include weight-lifting exercises in movement breaks and the browser.
+  final bool weightLifting;
+
   GeneralSettings copyWith({
     bool? autostart,
     bool? updateCheck,
@@ -395,6 +399,7 @@ class GeneralSettings {
     bool? pauseDuringMedia,
     bool? moodIndicator,
     ExerciseIntensity? maxIntensity,
+    bool? weightLifting,
   }) => GeneralSettings(
     autostart: autostart ?? this.autostart,
     updateCheck: updateCheck ?? this.updateCheck,
@@ -403,6 +408,7 @@ class GeneralSettings {
     pauseDuringMedia: pauseDuringMedia ?? this.pauseDuringMedia,
     moodIndicator: moodIndicator ?? this.moodIndicator,
     maxIntensity: maxIntensity ?? this.maxIntensity,
+    weightLifting: weightLifting ?? this.weightLifting,
   );
 }
 
@@ -440,9 +446,15 @@ class GeneralSettingsNotifier extends AsyncNotifier<GeneralSettings> {
       maxIntensity: _intensityFrom(
         await settings.readValue(SettingsRepository.keyMaxIntensity),
       ),
+      weightLifting: await settings.getFlag(
+        SettingsRepository.flagWeightLifting,
+        fallback: false,
+      ),
     );
     ref.read(soundPlayerProvider).enabled = general.sounds;
-    ref.read(exercisePickerProvider).maxIntensity = general.maxIntensity;
+    final picker = ref.read(exercisePickerProvider);
+    picker.maxIntensity = general.maxIntensity;
+    picker.includeWeightLifting = general.weightLifting;
     ref.read(engineServiceProvider).pauseDuringMedia = general.pauseDuringMedia;
     return general;
   }
@@ -503,6 +515,15 @@ class GeneralSettingsNotifier extends AsyncNotifier<GeneralSettings> {
     await _update((s) => s.copyWith(maxIntensity: value));
   }
 
+  Future<void> setWeightLifting(bool enabled) async {
+    ref.read(exercisePickerProvider).includeWeightLifting = enabled;
+    await _persist(
+      SettingsRepository.flagWeightLifting,
+      enabled,
+      (s) => s.copyWith(weightLifting: enabled),
+    );
+  }
+
   Future<void> _persist(
     String flag,
     bool value,
@@ -535,3 +556,32 @@ class TrayMoodPresenterHolder {
 }
 
 final trayMoodPresenterProvider = Provider((ref) => TrayMoodPresenterHolder());
+
+/// Exercises the user opted out of, synced with persistence and [ExercisePicker].
+final exerciseOptOutsProvider =
+    AsyncNotifierProvider<ExerciseOptOutsNotifier, Set<String>>(
+      ExerciseOptOutsNotifier.new,
+    );
+
+class ExerciseOptOutsNotifier extends AsyncNotifier<Set<String>> {
+  @override
+  Future<Set<String>> build() async {
+    final ids = await ref
+        .watch(settingsRepositoryProvider)
+        .loadExerciseOptOuts();
+    ref.read(exercisePickerProvider).optOuts = ids;
+    return ids;
+  }
+
+  Future<void> setMuted(String id, {required bool muted}) async {
+    final current = {...await future};
+    if (muted) {
+      current.add(id);
+    } else {
+      current.remove(id);
+    }
+    await ref.read(settingsRepositoryProvider).saveExerciseOptOuts(current);
+    ref.read(exercisePickerProvider).optOuts = current;
+    state = AsyncData(current);
+  }
+}

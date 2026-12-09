@@ -58,6 +58,14 @@ enum ExerciseArt {
   gluteBridge,
   superman,
   hipFlexor,
+  bicepCurls,
+  overheadPress,
+  lateralRaises,
+  bentOverRow,
+  tricepExtension,
+  weightedShrugs,
+  gobletSquat,
+  weightedCalfRaise,
 }
 
 /// How much the exercise asks of the user — and of the room they are in.
@@ -92,6 +100,7 @@ class Exercise {
     required this.tier,
     required this.art,
     this.intensity = ExerciseIntensity.soft,
+    this.weightLifting = false,
   });
 
   final String id;
@@ -102,6 +111,10 @@ class Exercise {
   final BreakKind tier;
   final ExerciseArt art;
   final ExerciseIntensity intensity;
+
+  /// Whether this exercise uses dumbbells / hand weights. Hidden unless the
+  /// user enables weight-lifting exercises in Settings.
+  final bool weightLifting;
 }
 
 /// The built-in deck. IDs are stable — they appear in the exercise log
@@ -716,5 +729,110 @@ const exerciseDeck = <Exercise>[
     tier: BreakKind.long,
     art: ExerciseArt.jumpRope,
     intensity: ExerciseIntensity.heavy,
+  ),
+  // ---- long: weight lifting (opt-in in Settings) ----------------------
+  Exercise(
+    id: 'dumbbell_bicep_curls',
+    name: 'Dumbbell bicep curls',
+    steps: [
+      'Hold a dumbbell in each hand at your sides, palms forward',
+      'Curl both weights up toward your shoulders without swinging',
+      'Lower slowly with control; repeat 12 times',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.bicepCurls,
+    intensity: ExerciseIntensity.soft,
+    weightLifting: true,
+  ),
+  Exercise(
+    id: 'weighted_shoulder_shrugs',
+    name: 'Weighted shoulder shrugs',
+    steps: [
+      'Stand or sit holding dumbbells straight down at your sides',
+      'Shrug your shoulders straight up toward your ears',
+      'Hold 2 seconds at the top, lower slowly; 12 reps',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.weightedShrugs,
+    intensity: ExerciseIntensity.soft,
+    weightLifting: true,
+  ),
+  Exercise(
+    id: 'dumbbell_overhead_press',
+    name: 'Overhead dumbbell press',
+    steps: [
+      'Hold dumbbells at shoulder height, palms facing forward',
+      'Press both weights straight overhead without arching your back',
+      'Lower back to your shoulders with control; 10 reps',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.overheadPress,
+    intensity: ExerciseIntensity.medium,
+    weightLifting: true,
+  ),
+  Exercise(
+    id: 'dumbbell_lateral_raises',
+    name: 'Lateral raises',
+    steps: [
+      'Stand tall with a light dumbbell in each hand at your sides',
+      'Raise both arms out to shoulder height, slight bend in elbows',
+      'Pause briefly, then lower slowly; 12 reps',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.lateralRaises,
+    intensity: ExerciseIntensity.medium,
+    weightLifting: true,
+  ),
+  Exercise(
+    id: 'dumbbell_bent_over_rows',
+    name: 'Bent-over rows',
+    steps: [
+      'Hinge forward at the hips with a flat back, weights hanging down',
+      'Pull the dumbbells up toward your ribs, squeezing shoulder blades',
+      'Lower under control; repeat 12 times',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.bentOverRow,
+    intensity: ExerciseIntensity.medium,
+    weightLifting: true,
+  ),
+  Exercise(
+    id: 'overhead_tricep_extension',
+    name: 'Overhead tricep extension',
+    steps: [
+      'Hold one dumbbell with both hands straight overhead',
+      'Bend at the elbows to lower the weight behind your head',
+      'Press back up cleanly, keeping elbows pointed forward; 12 reps',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.tricepExtension,
+    intensity: ExerciseIntensity.medium,
+    weightLifting: true,
+  ),
+  Exercise(
+    id: 'weighted_calf_raises',
+    name: 'Weighted calf raises',
+    steps: [
+      'Stand holding dumbbells at your sides, feet hip-width apart',
+      'Rise smoothly onto the balls of your feet',
+      'Pause at the top, then lower slowly; 15 reps',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.weightedCalfRaise,
+    intensity: ExerciseIntensity.medium,
+    weightLifting: true,
+  ),
+  Exercise(
+    id: 'goblet_squats',
+    name: 'Goblet squats',
+    steps: [
+      'Hold one dumbbell vertically against your chest with both hands',
+      'Sit back and down into a deep, controlled squat',
+      'Drive through your heels to stand; repeat 10 times',
+    ],
+    tier: BreakKind.long,
+    art: ExerciseArt.gobletSquat,
+    intensity: ExerciseIntensity.heavy,
+    weightLifting: true,
   ),
 ];

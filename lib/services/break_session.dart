@@ -67,11 +67,9 @@ class BreakSessionNotifier extends Notifier<Exercise?> {
   Future<void> optOutCurrent() async {
     final exercise = state;
     if (exercise == null) return;
-    final settings = ref.read(settingsRepositoryProvider);
-    final optOuts = await settings.loadExerciseOptOuts()
-      ..add(exercise.id);
-    await settings.saveExerciseOptOuts(optOuts);
-    _picker.optOuts = optOuts;
+    await ref
+        .read(exerciseOptOutsProvider.notifier)
+        .setMuted(exercise.id, muted: true);
     state = _picker.pick(exercise.tier);
   }
 }

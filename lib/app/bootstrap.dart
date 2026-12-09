@@ -104,6 +104,10 @@ Future<BootResult> bootstrap({AppLog log = const NoAppLog()}) async {
   final maxIntensityName = await settings.readValue(
     SettingsRepository.keyMaxIntensity,
   );
+  final weightLiftingEnabled = await settings.getFlag(
+    SettingsRepository.flagWeightLifting,
+    fallback: false,
+  );
 
   final clock = SystemClock();
   final engine = BreakEngine(
@@ -240,6 +244,7 @@ Future<BootResult> bootstrap({AppLog log = const NoAppLog()}) async {
         (v) => v.name == maxIntensityName,
         orElse: () => ExerciseIntensity.medium,
       ),
+      includeWeightLifting: weightLiftingEnabled,
     ),
     autostart: autostart,
     tray: platform.tray,

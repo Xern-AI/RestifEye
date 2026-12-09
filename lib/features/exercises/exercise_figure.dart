@@ -110,5 +110,13 @@ CustomPainter painterFor(ExerciseArt art, double t, ColorScheme scheme) {
     ExerciseArt.gluteBridge => floor(FloorMode.gluteBridge),
     ExerciseArt.superman => floor(FloorMode.superman),
     ExerciseArt.hipFlexor => floor(FloorMode.hipFlexor),
+    ExerciseArt.bicepCurls => body(BodyMode.bicepCurls),
+    ExerciseArt.overheadPress => body(BodyMode.overheadPress),
+    ExerciseArt.lateralRaises => body(BodyMode.lateralRaises),
+    ExerciseArt.bentOverRow => body(BodyMode.bentOverRow),
+    ExerciseArt.tricepExtension => body(BodyMode.tricepExtension),
+    ExerciseArt.weightedShrugs => body(BodyMode.weightedShrugs),
+    ExerciseArt.gobletSquat => body(BodyMode.gobletSquat),
+    ExerciseArt.weightedCalfRaise => body(BodyMode.weightedCalfRaise),
   };
 }
