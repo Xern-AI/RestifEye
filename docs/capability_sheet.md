@@ -36,6 +36,7 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 - Tells you why a break is not ending: the screen says it is paused, and after ten seconds away a notification with a "Return to break" button explains it — because you cannot see the window you walked away from.
 - A break started from the tray ends back in the tray — the window goes back to whatever it was doing.
 - Optional sound, one mechanism, one setting.
+- Subtle "RestifEye by XernAI · xernaitech.com" link on every break screen opening the XernAI site.
 
 **The tray icon that reads the day**
 - An expressive face whose colour *and* shape track how the day is going: seven moods, from "taking your breaks" to "several breaks skipped". *Non-trivial: colour is never the only signal — every mood changes the eyes or mouth too, for colour-vision deficiency and monochrome tray themes — and the tooltip says the mood in words.*
@@ -111,7 +112,7 @@ Honest read: Safe Eyes is the closest competitor and is genuinely good on Waylan
 
 ## Numbers
 
-- **353 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
+- **356 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
 - **1 Hz** deterministic engine tick; monotonic clock for all interval maths, wall clock only where wall clock is the right answer.
 - **52** exercises across 3 intensity tiers (10 eye, 42 movement); **7** tray moods; **5** rendered icon sizes (22–64 px).
 - Break clock held to **5 s per tick** at most while you are away, so a suspend cannot add hours to a break; a **10-second** hold before the "break paused" notice.
