@@ -70,10 +70,9 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 - Upgrades that change the database are all-or-nothing and can be re-run safely. Killing the app mid-upgrade rolls back cleanly, and a database left half-upgraded by an older build repairs itself on the next launch instead of refusing to start — your history is never wiped to recover.
 - If the app cannot start at all, it says so on screen with the error, the version and the database path, plus a Copy details button — rather than showing an empty window that tells you nothing.
 
-**Windows (Microsoft Store, v0.4.0)**
+**Windows (Microsoft Store, v0.4.0; free forever since v0.4.2)**
 - Installs from the Microsoft Store into the Start menu, updates itself, uninstalls from Settings; no installer, no warning screens.
-- 15-day free trial run by the Microsoft Store itself (no card, and it cannot be restarted by reinstalling, because it belongs to the Microsoft account), then one payment to keep it ($29.99, launch sale $19.99). *Non-trivial: the app reads its own Store licence, so a trial that ends while RestifEye sits in the taskbar corner stops the reminders on time, even offline; the user's whole history stays readable.*
-- A Buy button on the dashboard and in Settings opens Microsoft's own purchase window and shows the Store's price in the buyer's currency, with the sale price when one is on.
+- Free forever on the Microsoft Store with no card, no subscription, and no time limit. *Non-trivial: the app reads its own Store licence cleanly so a Store entitlement stays unlocked (both online and offline) and Settings → About reads Full version (Free forever).*
 - Settings → About credits XernAI and opens xernaitech.com, so people can find the other XernAI apps.
 
 **Windows (test build, v0.2.0)**
@@ -111,7 +110,7 @@ Honest read: Safe Eyes is the closest competitor and is genuinely good on Waylan
 
 ## Numbers
 
-- **343 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
+- **344 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
 - **1 Hz** deterministic engine tick; monotonic clock for all interval maths, wall clock only where wall clock is the right answer.
 - **52** exercises across 3 intensity tiers (10 eye, 42 movement); **7** tray moods; **5** rendered icon sizes (22–64 px).
 - Break clock held to **5 s per tick** at most while you are away, so a suspend cannot add hours to a break; a **10-second** hold before the "break paused" notice.

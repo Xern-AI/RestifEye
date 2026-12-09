@@ -29,6 +29,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Git for Windows on newer windows-latest runners omits Info-ZIP unzip,
+      # which subosito/flutter-action's setup.sh needs on a cache miss.
+      - name: Ensure unzip is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Failed to install unzip" }
+            if (Test-Path 'C:\ProgramData\chocolatey\bin') {
+              'C:\ProgramData\chocolatey\bin' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            }
+          }
+
       # Same pin as ci.yml and release.yml. The cache holds the SDK and the
       # pub cache only, never anything built.
       - uses: subosito/flutter-action@v2
@@ -98,7 +111,7 @@ jobs:
       # here with a throwaway certificate carrying the Store publisher name,
       # which never leaves this runner), runs it for 20 seconds, and requires
       # its log to show a Store build that started cleanly and asked the Store
-      # for its licence (a sideloaded copy has none, so it stays unlocked).
+      # for its licence (free forever on the Store, so it must stay unlocked).
       # This is the only place the Store-only code runs before the Store does.
       - name: Store package smoke test
         shell: pwsh
@@ -145,8 +158,9 @@ jobs:
           if (-not $app) { throw "The Store build was not running after 20 seconds" }
           if (-not $log) { throw "The Store build wrote no log" }
           if ($text -notmatch "Store build") { throw "The package did not run as a Store build" }
-          # A sideloaded copy has no Store SKU, so it must not be locked.
-          if ($text -notmatch "licence unlimited") { throw "The Store licence check did not answer as expected" }
+          # The Store listing is free forever, so the Store licence must stay unlocked.
+          if ($text -notmatch "licence (owned|unlimited)") { throw "The Store licence check did not answer as expected" }
+          if ($text -match "licence trial ended") { throw "The Store package locked reminders out" }
           if ($text -notmatch "startup complete") { throw "The log never reached 'startup complete'" }
           if ($text -match " (FAIL|ERROR) ") { throw "The Store build log shows a failure" }
 

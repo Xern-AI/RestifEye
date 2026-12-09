@@ -18,8 +18,8 @@ final storeOfferProvider = FutureProvider<StoreOffer?>((ref) async {
 });
 
 /// The trial's state on the dashboard: one quiet line while it runs, a clear
-/// card once it has ended. Nothing at all once bought, on Linux or on a test
-/// build.
+/// card once it has ended. Nothing at all on a free or owned Store copy, on
+/// Linux or on a test build.
 class PlanBanner extends ConsumerWidget {
   const PlanBanner({super.key});
 
@@ -92,7 +92,7 @@ class PlanSettingsTile extends ConsumerWidget {
         true,
       ),
       TrialEnded() => ('Free trial', 'Ended', true),
-      Owned() => ('Full version', 'Bought. Thank you!', false),
+      Owned() => ('Full version', 'Free forever', false),
       _ => (null, null, false),
     };
     if (title == null) return const SizedBox.shrink();
