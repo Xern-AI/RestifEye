@@ -9,6 +9,7 @@ import 'break_kind.dart';
 class BreakConfig {
   static const int defaultWorkStartMinutes = 0;
   static const int defaultWorkEndMinutes = 24 * 60;
+  static const Object _unset = Object();
 
   const BreakConfig({
     this.microInterval = const Duration(minutes: 20),
@@ -20,7 +21,7 @@ class BreakConfig {
     this.snoozeLength = const Duration(minutes: 2),
     this.skipBudget = 2,
     this.deferRecheck = const Duration(minutes: 5),
-    this.deferCap = const Duration(minutes: 15),
+    this.deferCap,
     this.idleFireThreshold = const Duration(minutes: 2),
     this.workStartMinutes = defaultWorkStartMinutes,
     this.workEndMinutes = defaultWorkEndMinutes,
@@ -50,8 +51,9 @@ class BreakConfig {
   /// While busy (call/DND), re-check at this interval...
   final Duration deferRecheck;
 
-  /// ...but never delay a due break by more than this in total.
-  final Duration deferCap;
+  /// ...and optionally force the break after this much total deferral.
+  /// Null means wait for the entire meeting duration.
+  final Duration? deferCap;
 
   /// Breaks don't fire while the user is already away at least this long;
   /// the away span is credited on return instead.
@@ -87,7 +89,7 @@ class BreakConfig {
     return minutes >= workStartMinutes || minutes < workEndMinutes;
   }
 
-  Map<String, Object> toJson() => {
+  Map<String, Object?> toJson() => {
     'microIntervalMs': microInterval.inMilliseconds,
     'microDurationMs': microDuration.inMilliseconds,
     'longIntervalMs': longInterval.inMilliseconds,
@@ -97,7 +99,7 @@ class BreakConfig {
     'snoozeLengthMs': snoozeLength.inMilliseconds,
     'skipBudget': skipBudget,
     'deferRecheckMs': deferRecheck.inMilliseconds,
-    'deferCapMs': deferCap.inMilliseconds,
+    'meetingDeferCapMs': deferCap?.inMilliseconds,
     'idleFireThresholdMs': idleFireThreshold.inMilliseconds,
     'workStartMinutes': workStartMinutes,
     'workEndMinutes': workEndMinutes,
@@ -112,6 +114,15 @@ class BreakConfig {
     Duration ms(String key, Duration fallback) {
       final v = json[key];
       return v is int && v > 0 ? Duration(milliseconds: v) : fallback;
+    }
+
+    // `meetingDeferCapMs` replaces the old hardcoded-15m `deferCapMs` so
+    // upgrading users get full-meeting deferral by default unless they pick a
+    // cap in Settings.
+    Duration? parseDeferCap() {
+      if (!json.containsKey('meetingDeferCapMs')) return defaults.deferCap;
+      final v = json['meetingDeferCapMs'];
+      return v is int && v > 0 ? Duration(milliseconds: v) : null;
     }
 
     final days = json['workDays'];
@@ -131,7 +142,7 @@ class BreakConfig {
         _ => defaults.skipBudget,
       },
       deferRecheck: ms('deferRecheckMs', defaults.deferRecheck),
-      deferCap: ms('deferCapMs', defaults.deferCap),
+      deferCap: parseDeferCap(),
       idleFireThreshold: ms('idleFireThresholdMs', defaults.idleFireThreshold),
       workStartMinutes: switch (json['workStartMinutes']) {
         final int v when v >= 0 && v <= 24 * 60 => v,
@@ -160,7 +171,7 @@ class BreakConfig {
     Duration? snoozeLength,
     int? skipBudget,
     Duration? deferRecheck,
-    Duration? deferCap,
+    Object? deferCap = _unset,
     Duration? idleFireThreshold,
     int? workStartMinutes,
     int? workEndMinutes,
@@ -177,7 +188,9 @@ class BreakConfig {
       snoozeLength: snoozeLength ?? this.snoozeLength,
       skipBudget: skipBudget ?? this.skipBudget,
       deferRecheck: deferRecheck ?? this.deferRecheck,
-      deferCap: deferCap ?? this.deferCap,
+      deferCap: identical(deferCap, _unset)
+          ? this.deferCap
+          : deferCap as Duration?,
       idleFireThreshold: idleFireThreshold ?? this.idleFireThreshold,
       workStartMinutes: workStartMinutes ?? this.workStartMinutes,
       workEndMinutes: workEndMinutes ?? this.workEndMinutes,

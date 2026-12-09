@@ -99,4 +99,24 @@ void main() {
     expect(opened, [Uri.parse('https://xernaitech.com')]);
     await cleanupHarness(tester, h);
   });
+
+  testWidgets('Meeting pause limit defaults to No limit and can set a cap', (
+    tester,
+  ) async {
+    final h = TestHarness();
+    await pump(tester, h, tray: _GnomeTray(), updates: true);
+
+    expect(find.text('Meeting pause limit'), findsOneWidget);
+    expect(h.engine.config.deferCap, isNull);
+
+    await tester.tap(find.text('30m'));
+    await tester.pumpAndSettle();
+    expect(h.engine.config.deferCap, const Duration(minutes: 30));
+
+    await tester.tap(find.text('No limit'));
+    await tester.pumpAndSettle();
+    expect(h.engine.config.deferCap, isNull);
+
+    await cleanupHarness(tester, h);
+  });
 }

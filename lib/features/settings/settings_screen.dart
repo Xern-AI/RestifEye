@@ -157,6 +157,7 @@ class SettingsScreen extends ConsumerWidget {
                   .read(generalSettingsProvider.notifier)
                   .setPauseDuringMedia(v),
             ),
+            _MeetingCapTile(config: config, onChanged: notifier.update),
             const _SectionHeader('Exercises'),
             const _IntensityTile(),
             const _SectionHeader('Work hours'),
@@ -348,6 +349,48 @@ class _IntensityTile extends ConsumerWidget {
         selected: {value},
         onSelectionChanged: (s) =>
             ref.read(generalSettingsProvider.notifier).setMaxIntensity(s.first),
+      ),
+    );
+  }
+}
+
+class _MeetingCapTile extends StatelessWidget {
+  const _MeetingCapTile({required this.config, required this.onChanged});
+
+  final BreakConfig config;
+  final ValueChanged<BreakConfig> onChanged;
+
+  static const _options = <int?>[null, 15, 30, 60];
+
+  @override
+  Widget build(BuildContext context) {
+    final cap = config.deferCap;
+    final minutes = cap?.inMinutes;
+    final selected = _options.contains(minutes) ? minutes : null;
+    return ListTile(
+      leading: const Icon(Icons.groups_outlined),
+      title: const Text('Meeting pause limit'),
+      subtitle: Text(
+        cap == null
+            ? 'Wait for the whole meeting while mic, camera, or Do Not '
+                  'Disturb is active'
+            : 'Force a break after ${cap.inMinutes} min even if a call is '
+                  'still active',
+      ),
+      trailing: SegmentedButton<int?>(
+        segments: const [
+          ButtonSegment(value: null, label: Text('No limit')),
+          ButtonSegment(value: 15, label: Text('15m')),
+          ButtonSegment(value: 30, label: Text('30m')),
+          ButtonSegment(value: 60, label: Text('60m')),
+        ],
+        selected: {selected},
+        onSelectionChanged: (selection) {
+          final m = selection.first;
+          onChanged(
+            config.copyWith(deferCap: m == null ? null : Duration(minutes: m)),
+          );
+        },
       ),
     );
   }

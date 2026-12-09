@@ -246,8 +246,8 @@ class BreakEngine {
       case _Mode.warning:
         if (_isAway(input)) break; // resolved by away credit on return
         if (now >= _fireAt) {
-          // The defer cap overrides busy: a break can only be pushed so far.
-          if (input.busy && now - _cycleDue < _config.deferCap) {
+          // Optional cap overrides busy if the user configured a ceiling.
+          if (input.busy && !_deferCapReached(now)) {
             _defer(now);
           } else {
             _startBreak(now);
@@ -256,7 +256,10 @@ class BreakEngine {
 
       case _Mode.deferred:
         if (_isAway(input)) break;
-        if (!input.busy || now - _cycleDue >= _config.deferCap) {
+        if (!input.busy || _deferCapReached(now)) {
+          // If a long break also became due during a long meeting, absorb the
+          // pending micro break so the user gets one movement break, not both.
+          _activeKind = _dueKind(now);
           _rewarn(now); // busy ended (or cap hit) — brief heads-up, then break
         } else if (now >= _deferRecheckAt) {
           _defer(now); // still busy: log continued deferral, keep waiting
@@ -419,6 +422,12 @@ class BreakEngine {
 
   // ---- internals -----------------------------------------------------------
 
+  bool _deferCapReached(Duration now) =>
+      _config.deferCap != null && now - _cycleDue >= _config.deferCap!;
+
+  BreakKind _dueKind(Duration now) =>
+      now >= _longDue - _mergeWindow ? BreakKind.long : _nextKind();
+
   bool _isAway(TickInput input) =>
       input.locked || input.idle >= _config.idleFireThreshold;
 
@@ -535,7 +544,7 @@ class BreakEngine {
       if (now >= due - _config.warningLead) {
         // Already due (usually well past it). Give the short heads-up rather
         // than seizing the screen the instant the credits roll.
-        _activeKind = _nextKind();
+        _activeKind = _dueKind(now);
         _cycleDue = due;
         _rewarn(now);
       } else {
