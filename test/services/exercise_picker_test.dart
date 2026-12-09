@@ -107,4 +107,39 @@ void main() {
       expect(picker.pick(BreakKind.long).intensity, ExerciseIntensity.soft);
     }
   });
+
+  test('excludes weight-lifting exercises by default', () {
+    final picker = ExercisePicker(
+      maxIntensity: ExerciseIntensity.heavy,
+      random: Random(9),
+    );
+    for (var i = 0; i < 400; i++) {
+      expect(picker.pick(BreakKind.long).weightLifting, isFalse);
+    }
+  });
+
+  test('includes weight-lifting exercises once enabled', () {
+    final picker = ExercisePicker(
+      maxIntensity: ExerciseIntensity.heavy,
+      includeWeightLifting: true,
+      random: Random(9),
+    );
+    final picked = [for (var i = 0; i < 400; i++) picker.pick(BreakKind.long)];
+    expect(picked.any((e) => e.weightLifting), isTrue);
+  });
+
+  test('fallback when everything is opted out still respects weight-lifting '
+      'setting', () {
+    final allNonWeights = exerciseDeck
+        .where((e) => e.tier == BreakKind.long && !e.weightLifting)
+        .map((e) => e.id)
+        .toSet();
+    final picker = ExercisePicker(
+      optOuts: allNonWeights,
+      maxIntensity: ExerciseIntensity.heavy,
+      includeWeightLifting: false,
+      random: Random(12),
+    );
+    expect(picker.pick(BreakKind.long).weightLifting, isFalse);
+  });
 }

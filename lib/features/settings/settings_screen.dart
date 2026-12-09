@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../exercises/exercises_screen.dart';
 import '../plans/plans.dart';
 import '../../app/brand.dart';
 import '../../app/version.dart';
@@ -157,8 +158,24 @@ class SettingsScreen extends ConsumerWidget {
                   .read(generalSettingsProvider.notifier)
                   .setPauseDuringMedia(v),
             ),
+            _MeetingCapTile(config: config, onChanged: notifier.update),
             const _SectionHeader('Exercises'),
             const _IntensityTile(),
+            SwitchListTile(
+              secondary: const Icon(Icons.sports_gymnastics_outlined),
+              title: const Text('Weight-lifting exercises'),
+              subtitle: const Text(
+                'Include dumbbell exercises during movement breaks and in the '
+                'exercise list',
+              ),
+              value:
+                  ref.watch(generalSettingsProvider).value?.weightLifting ??
+                  false,
+              onChanged: (v) => ref
+                  .read(generalSettingsProvider.notifier)
+                  .setWeightLifting(v),
+            ),
+            const _AllExercisesTile(),
             const _SectionHeader('Work hours'),
             _WorkHoursTile(config: config, onChanged: notifier.update),
             _WorkDaysTile(config: config, onChanged: notifier.update),
@@ -316,6 +333,32 @@ class _TrayTile extends ConsumerWidget {
 /// A ceiling rather than a preference: the point is that heavier exercises
 /// are impossible in some rooms, and an overlay suggesting the impossible
 /// teaches people to dismiss overlays.
+class _AllExercisesTile extends ConsumerWidget {
+  const _AllExercisesTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final weightLifting =
+        ref.watch(generalSettingsProvider).value?.weightLifting ?? false;
+    final count = exerciseDeck
+        .where((e) => weightLifting || !e.weightLifting)
+        .length;
+    return ListTile(
+      leading: const Icon(Icons.view_list_outlined),
+      title: const Text('All exercises'),
+      subtitle: Text(
+        weightLifting
+            ? 'Browse all $count exercises, including weight lifting'
+            : 'Browse all $count built-in exercises',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const ExercisesScreen())),
+    );
+  }
+}
+
 class _IntensityTile extends ConsumerWidget {
   const _IntensityTile();
 
@@ -348,6 +391,48 @@ class _IntensityTile extends ConsumerWidget {
         selected: {value},
         onSelectionChanged: (s) =>
             ref.read(generalSettingsProvider.notifier).setMaxIntensity(s.first),
+      ),
+    );
+  }
+}
+
+class _MeetingCapTile extends StatelessWidget {
+  const _MeetingCapTile({required this.config, required this.onChanged});
+
+  final BreakConfig config;
+  final ValueChanged<BreakConfig> onChanged;
+
+  static const _options = <int?>[null, 15, 30, 60];
+
+  @override
+  Widget build(BuildContext context) {
+    final cap = config.deferCap;
+    final minutes = cap?.inMinutes;
+    final selected = _options.contains(minutes) ? minutes : null;
+    return ListTile(
+      leading: const Icon(Icons.groups_outlined),
+      title: const Text('Meeting pause limit'),
+      subtitle: Text(
+        cap == null
+            ? 'Wait for the whole meeting while mic, camera, or Do Not '
+                  'Disturb is active'
+            : 'Force a break after ${cap.inMinutes} min even if a call is '
+                  'still active',
+      ),
+      trailing: SegmentedButton<int?>(
+        segments: const [
+          ButtonSegment(value: null, label: Text('No limit')),
+          ButtonSegment(value: 15, label: Text('15m')),
+          ButtonSegment(value: 30, label: Text('30m')),
+          ButtonSegment(value: 60, label: Text('60m')),
+        ],
+        selected: {selected},
+        onSelectionChanged: (selection) {
+          final m = selection.first;
+          onChanged(
+            config.copyWith(deferCap: m == null ? null : Duration(minutes: m)),
+          );
+        },
       ),
     );
   }

@@ -482,13 +482,36 @@ void main() {
       expect(rig.engine.phase, isA<InBreak>());
     });
 
-    test('the deferral cap forces the break even if still busy', () {
+    test('default config pauses for the entire meeting duration', () {
       final rig = Rig();
+      rig.run(const Duration(minutes: 90), const TickInput(busy: true));
+      expect(
+        rig.eventsOf<BreakStarted>(),
+        isEmpty,
+        reason: 'long meetings must not be interrupted at 15 min by default',
+      );
+      expect(rig.engine.phase, isA<Deferred>());
+
+      rig.run(const Duration(seconds: 1));
+      expect(rig.engine.phase, isA<Warning>());
+      rig.run(const Duration(seconds: 16));
+      final phase = rig.engine.phase as InBreak;
+      expect(
+        phase.kind,
+        BreakKind.long,
+        reason: 'a long break that came due mid-meeting absorbs the micro',
+      );
+    });
+
+    test('an explicit deferral cap forces the break even if still busy', () {
+      final rig = Rig(
+        config: const BreakConfig(deferCap: Duration(minutes: 15)),
+      );
       rig.run(const Duration(minutes: 40), const TickInput(busy: true));
       expect(
         rig.eventsOf<BreakStarted>(),
         isNotEmpty,
-        reason: 'cap (15 min) must have forced the break',
+        reason: 'configured cap (15 min) must force the break',
       );
     });
   });
@@ -817,10 +840,12 @@ void main() {
     });
 
     // The escape hatch that keeps an unattended break from hanging forever:
-    // no focus and no input for idleFireThreshold is rest by every other
-    // measure the engine uses, so it counts here too.
+    // once the break has been seen on screen, no focus and no input for
+    // idleFireThreshold is rest by every other measure the engine uses, so it
+    // counts here too.
     test('walking away from the machine still runs the clock', () {
       final rig = atMicroBreak();
+      rig.run(const Duration(seconds: 1)); // break screen took focus once
 
       var idle = Duration.zero;
       for (var i = 0; i < 200; i++) {
@@ -830,6 +855,67 @@ void main() {
       }
 
       expect(rig.eventsOf<BreakCompleted>(), hasLength(1));
+    });
+
+    test('an unfocused break that never received focus does not complete '
+        'from idle alone', () {
+      final rig = atMicroBreak();
+
+      var idle = Duration.zero;
+      for (var i = 0; i < 240; i++) {
+        idle += const Duration(seconds: 1);
+        rig.clock.advance(const Duration(seconds: 1));
+        rig.engine.tick(TickInput(idle: idle, breakFocused: false));
+      }
+
+      expect(rig.eventsOf<BreakCompleted>(), isEmpty);
+      final phase = rig.engine.phase as InBreak;
+      expect(phase.held, isTrue);
+      expect(phase.remaining, const Duration(seconds: 20));
+    });
+
+    test(
+      'idle while a video is playing does not advance an unfocused break',
+      () {
+        final rig = atMicroBreak();
+        rig.run(const Duration(seconds: 1)); // seen once
+
+        var idle = Duration.zero;
+        for (var i = 0; i < 240; i++) {
+          idle += const Duration(seconds: 1);
+          rig.clock.advance(const Duration(seconds: 1));
+          rig.engine.tick(
+            TickInput(
+              idle: idle,
+              breakFocused: false,
+              presenting: true,
+              presentingApp: 'firefox',
+            ),
+          );
+        }
+
+        expect(rig.eventsOf<BreakCompleted>(), isEmpty);
+        expect((rig.engine.phase as InBreak).held, isTrue);
+      },
+    );
+
+    test('media resuming over an unfocused break pauses cleanly without '
+        'logging BreakEscaped', () {
+      final rig = atMicroBreak();
+
+      rig.run(
+        const Duration(seconds: 2),
+        const TickInput(
+          breakFocused: false,
+          presenting: true,
+          presentingApp: 'vlc',
+        ),
+      );
+
+      expect(rig.eventsOf<BreakEscaped>(), isEmpty);
+      expect(rig.eventsOf<BreakCompleted>(), isEmpty);
+      expect(rig.engine.phase, isA<Paused>());
+      expect((rig.engine.phase as Paused).reason, PauseReason.media);
     });
 
     test('a locked session counts as taking the break', () {

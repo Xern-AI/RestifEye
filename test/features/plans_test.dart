@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:restifeye/app/theme.dart';
 import 'package:restifeye/core/clock.dart';
 import 'package:restifeye/core/engine/engine.dart';
+import 'package:restifeye/core/licensing/entitlement.dart';
 import 'package:restifeye/core/models/break_config.dart';
 import 'package:restifeye/data/database.dart';
 import 'package:restifeye/data/settings_repository.dart';
@@ -112,7 +113,28 @@ void main() {
     expect(find.text('Your free trial has ended'), findsNothing);
   });
 
-  testWidgets('a bought copy says thank you and offers nothing', (
+  testWidgets('an active Store copy shows Free forever and offers nothing', (
+    tester,
+  ) async {
+    final store = FakeLicenceStore(isStoreBuild: true)
+      ..current = const StoreLicence(
+        fromStore: true,
+        active: true,
+        trial: false,
+      );
+    final s = await service(tester, store);
+    await pump(
+      tester,
+      s,
+      const Column(children: [PlanBanner(), PlanSettingsTile()]),
+    );
+    expect(find.text('Full version'), findsOneWidget);
+    expect(find.text('Free forever'), findsOneWidget);
+    expect(find.text('Buy'), findsNothing);
+    expect(find.byType(Card), findsNothing);
+  });
+
+  testWidgets('a bought copy stays unlocked and offers nothing', (
     tester,
   ) async {
     final store = trial15();
@@ -124,7 +146,7 @@ void main() {
       const Column(children: [PlanBanner(), PlanSettingsTile()]),
     );
     expect(find.text('Full version'), findsOneWidget);
-    expect(find.text('Bought. Thank you!'), findsOneWidget);
+    expect(find.text('Free forever'), findsOneWidget);
     expect(find.text('Buy'), findsNothing);
   });
 

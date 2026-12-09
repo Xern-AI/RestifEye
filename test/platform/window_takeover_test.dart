@@ -34,16 +34,25 @@ class FakeWindowOps implements WindowOps {
 
   @override
   Future<void> hide() async {
-    visible = false;
     calls.add('hide');
+    if (ignoreNextHides > 0) {
+      ignoreNextHides--;
+      return;
+    }
+    visible = false;
   }
 
   @override
   Future<void> focus() async => calls.add('focus');
 
   @override
-  Future<void> setFullScreen(bool value) async =>
-      calls.add('fullscreen:$value');
+  Future<void> setFullScreen(bool value) async {
+    calls.add('fullscreen:$value');
+    if (failNextFullScreen) {
+      failNextFullScreen = false;
+      throw StateError('compositor refused');
+    }
+  }
 
   @override
   Future<void> setAlwaysOnTop(bool value) async => calls.add('onTop:$value');
@@ -52,6 +61,12 @@ class FakeWindowOps implements WindowOps {
   Future<bool> isVisible() async => visible;
 
   bool focused = true;
+
+  /// When set, the next [setFullScreen] call throws once and clears this flag.
+  bool failNextFullScreen = false;
+
+  /// When > 0, [hide] leaves [visible] true (simulating an ignored/failed hide).
+  int ignoreNextHides = 0;
 
   @override
   Future<bool> isFocused() async => focused;
@@ -103,6 +118,44 @@ void main() {
       expect(ops.calls, isNot(contains('hide')));
       expect(ops.visible, isTrue);
     });
+
+    test(
+      'a failed first show that succeeds on retry still hides after the break',
+      () async {
+        ops.failNextFullScreen = true;
+        await takeover.apply(_break); // show() ran, then setFullScreen threw
+        expect(ops.visible, isTrue);
+
+        // Retry on the next 1 Hz tick succeeds.
+        await takeover.apply(_break);
+
+        await takeover.apply(BreakWindowState.normal);
+        await tick(settleTicks);
+
+        expect(
+          ops.visible,
+          isFalse,
+          reason:
+              'retry must keep the pre-break visibility sample instead of '
+              'reading its own show()',
+        );
+      },
+    );
+
+    test(
+      'a window the user had open stays open even across an entering retry',
+      () async {
+        ops.visible = true;
+        ops.failNextFullScreen = true;
+        await takeover.apply(_break);
+        await takeover.apply(_break);
+        await takeover.apply(BreakWindowState.normal);
+        await tick(settleTicks);
+
+        expect(ops.calls, isNot(contains('hide')));
+        expect(ops.visible, isTrue);
+      },
+    );
   });
 
   group('unmapping is deferred until the renderer is quiet', () {
@@ -219,6 +272,36 @@ void main() {
 
       expect(ops.visible, isFalse);
       expect(ops.calls.where((c) => c == 'hide'), hasLength(1));
+    });
+
+    test(
+      'a throttled renderer cannot hold the window open forever after a break',
+      () async {
+        await takeover.apply(_break);
+        ops.isRendering =
+            true; // e.g. display blanked on Wayland mid-long-break
+        await takeover.apply(BreakWindowState.normal);
+
+        await tick(10);
+
+        expect(
+          ops.visible,
+          isFalse,
+          reason: 'must hide once the max settle cap expires',
+        );
+      },
+    );
+
+    test('retries hide if the first hide leaves the window visible', () async {
+      await takeover.apply(_break);
+      await takeover.apply(BreakWindowState.normal);
+      ops.ignoreNextHides = 1;
+
+      await tick(settleTicks);
+      expect(ops.visible, isTrue);
+
+      await tick();
+      expect(ops.visible, isFalse);
     });
   });
 

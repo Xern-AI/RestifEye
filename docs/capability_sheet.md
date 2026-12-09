@@ -16,7 +16,7 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 
 **Scheduling that adapts**
 - Two independent break cycles — short eye breaks (20-20-20) and longer movement breaks — that merge when they'd otherwise collide within minutes of each other. *Non-trivial: two interleavable cycles sharing one screen, one budget per cycle.*
-- Meeting deferral: microphone or camera in use, or Do Not Disturb on, postpones a break — capped at 15 minutes so it can't be gamed. *Non-trivial: camera/mic state read from PipeWire, DND from gsettings; the cap is measured from the immutable cycle due-time, not from the deferral.*
+- Meeting deferral: microphone or camera in use, or Do Not Disturb on, postpones a break for the whole meeting by default — with an optional 15 / 30 / 60-minute limit in Settings. *Non-trivial: camera/mic state read from PipeWire (and Windows ConsentStore), DND from gsettings; if a long break becomes due during a long call, it absorbs the pending eye break on exit.*
 - Media and presentation pause: breaks hold while something on screen must not be interrupted. *Non-trivial: built on idle inhibitors rather than audio — video players, fullscreen browser video, slide tools and games take one, background music does not, so a playlist can't suppress breaks all day. Timers are not reset on resume: two hours of video is still two hours of screen time.*
 - Natural-break credit: walking away, locking the screen or suspending counts as the break you were about to be asked for. *Non-trivial: away spans remember whether they were a lock or an idle, and can never be backdated before the last break ended — otherwise sitting out a break gets credited twice.*
 - 30-second pre-break warning, always, before anything takes the screen. *Non-trivial: the warning is taken back down by whatever ends it — the break starting, a snooze, a skip, a pause, a film starting, work hours closing, a settings change. It is reconciled against the engine's live state every second rather than fired off events, so it can never be left sitting in your notification tray after the moment it was about has passed.*
@@ -27,8 +27,8 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 - Crash-safe: the schedule is snapshotted and restored, so a restart doesn't hand you a fresh 20 minutes.
 
 **The break itself**
-- 52 illustrated exercises, drawn in code rather than shipped as assets, themed light and dark: 10 for the eyes and 42 for the body, every one with its own looping animation. *Non-trivial: the figures are posed by joint angles, so the same skeleton draws a side stretch and a plank; nothing is a picture file, so it stays crisp at any size and adds nothing to the download.*
-- Three intensity tiers with a user ceiling — seated only, standing stretches, or anything you would do at home in your own room (planks, push-ups, skipping, floor work). *Non-trivial: a squat is impossible in an open-plan office, and an overlay suggesting the impossible teaches people to dismiss overlays.*
+- 60 illustrated exercises, drawn in code rather than shipped as assets, themed light and dark: 10 for the eyes, 42 bodyweight movement exercises, and 8 opt-in weight-lifting (dumbbell) exercises, every one with its own looping animation. *Non-trivial: the figures are posed by joint angles, so the same skeleton draws a side stretch and a plank; nothing is a picture file, so it stays crisp at any size and adds nothing to the download.*
+- Three intensity tiers with a user ceiling — seated only, standing stretches, or anything you would do at home in your own room (planks, push-ups, skipping, floor work) — plus an opt-in Weight-lifting toggle and an "All exercises" browser to preview animations, steps, and mute/unmute exercises. *Non-trivial: a squat is impossible in an open-plan office, and an overlay suggesting the impossible teaches people to dismiss overlays.*
 - "Can't do this exercise" opts an exercise out permanently and swaps in another.
 - Windowed or full-screen breaks, your choice; strict breaks are always full-screen.
 - Strict mode with a logged 3-second hold-to-escape, once the snooze budget is gone.
@@ -36,6 +36,7 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 - Tells you why a break is not ending: the screen says it is paused, and after ten seconds away a notification with a "Return to break" button explains it — because you cannot see the window you walked away from.
 - A break started from the tray ends back in the tray — the window goes back to whatever it was doing.
 - Optional sound, one mechanism, one setting.
+- Subtle "RestifEye by XernAI · xernaitech.com" link on every break screen opening the XernAI site.
 
 **The tray icon that reads the day**
 - An expressive face whose colour *and* shape track how the day is going: seven moods, from "taking your breaks" to "several breaks skipped". *Non-trivial: colour is never the only signal — every mood changes the eyes or mouth too, for colour-vision deficiency and monochrome tray themes — and the tooltip says the mood in words.*
@@ -70,10 +71,9 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 - Upgrades that change the database are all-or-nothing and can be re-run safely. Killing the app mid-upgrade rolls back cleanly, and a database left half-upgraded by an older build repairs itself on the next launch instead of refusing to start — your history is never wiped to recover.
 - If the app cannot start at all, it says so on screen with the error, the version and the database path, plus a Copy details button — rather than showing an empty window that tells you nothing.
 
-**Windows (Microsoft Store, v0.4.0)**
+**Windows (Microsoft Store, v0.4.0; free forever since v0.4.2)**
 - Installs from the Microsoft Store into the Start menu, updates itself, uninstalls from Settings; no installer, no warning screens.
-- 15-day free trial run by the Microsoft Store itself (no card, and it cannot be restarted by reinstalling, because it belongs to the Microsoft account), then one payment to keep it ($29.99, launch sale $19.99). *Non-trivial: the app reads its own Store licence, so a trial that ends while RestifEye sits in the taskbar corner stops the reminders on time, even offline; the user's whole history stays readable.*
-- A Buy button on the dashboard and in Settings opens Microsoft's own purchase window and shows the Store's price in the buyer's currency, with the sale price when one is on.
+- Free forever on the Microsoft Store with no card, no subscription, and no time limit. *Non-trivial: the app reads its own Store licence cleanly so a Store entitlement stays unlocked (both online and offline) and Settings → About reads Full version (Free forever).*
 - Settings → About credits XernAI and opens xernaitech.com, so people can find the other XernAI apps.
 
 **Windows (test build, v0.2.0)**
@@ -98,12 +98,12 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 | | RestifEye | Stretchly | Workrave | Safe Eyes |
 |---|---|---|---|---|
 | Wayland idle detection | Mutter IdleMonitor + logind fallback | Electron idle; weak on Wayland | X11-era, effectively unsupported | Yes — `ext-idle-notify` (Smart Pause) |
-| Waits for meetings | Mic/camera **and** DND, capped at 15 min | Manual postpone; pauses on DND | No | Fullscreen-window rule only |
+| Waits for meetings | Mic/camera **and** DND, full meeting (optional limit) | Manual postpone; pauses on DND | No | Fullscreen-window rule only |
 | Waits for video / presentations | Any app holding an idle inhibitor | No | No | Fullscreen active window |
 | Credits a break you already took | Yes — logged as taken (idle, lock, suspend) | No | Idle resets the timer | Smart Pause stops the timer |
 | Can it count a break you worked through? | No — the clock stops when you switch away | Yes | Yes | Yes |
 | Ambient status without a window | 7-mood expressive tray face | Static icon | Static icon | Static icon |
-| Illustrated exercises | 52, 3 intensity tiers | Text ideas | Basic figures | Text instructions |
+| Illustrated exercises | 60 (52 + 8 opt-in weights), 3 tiers | Text ideas | Basic figures | Text instructions |
 | Local-only, no telemetry | Yes | Yes | Yes | Yes |
 | Runtime dependencies | None (AppImage) | Electron | GTK | Python + GTK |
 
@@ -111,11 +111,11 @@ Honest read: Safe Eyes is the closest competitor and is genuinely good on Waylan
 
 ## Numbers
 
-- **343 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
+- **362 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
 - **1 Hz** deterministic engine tick; monotonic clock for all interval maths, wall clock only where wall clock is the right answer.
-- **52** exercises across 3 intensity tiers (10 eye, 42 movement); **7** tray moods; **5** rendered icon sizes (22–64 px).
+- **60** exercises across 3 intensity tiers (10 eye, 42 bodyweight movement, 8 opt-in weight-lifting); **7** tray moods; **5** rendered icon sizes (22–64 px).
 - Break clock held to **5 s per tick** at most while you are away, so a suspend cannot add hours to a break; a **10-second** hold before the "break paused" notice.
-- **2-hour** mood horizon; **3-sample** escalation hysteresis; **15-minute** deferral cap; **30-second** pre-break warning.
+- **2-hour** mood horizon; **3-sample** escalation hysteresis; **no limit** default meeting deferral (optional 15/30/60-min cap); **30-second** pre-break warning.
 - **Zero** network calls except an optional weekly update check. **Zero** runtime dependencies in the AppImage.
 - Screen activity recorded at **1-second** resolution, aggregated into daily rollups with a **24-slot** hourly profile.
 - **25 minutes** is the deep-work threshold; **07:00–22:00** the window outside which screen time is flagged as late.

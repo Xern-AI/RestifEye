@@ -49,6 +49,12 @@ class WindowTakeover with WindowListener implements OverlayController {
   /// never serviced on the tick that decided it.
   static const _postBreakSettleTicks = 3;
 
+  /// Hard cap on how long a pending hide may wait for quiet renderer ticks.
+  /// On Wayland, a blanked display or occluded window stops receiving frame
+  /// callbacks so `hasScheduledFrame` stays true across the whole 600 ms
+  /// quiesce probe; without a ceiling, the window would stay open forever.
+  static const _maxHideWaitTicks = 8;
+
   /// The last state we successfully pushed to the real window. Only ever
   /// advanced after the window agrees, so a failed transition is retried by
   /// the next tick rather than being silently assumed to have worked.
@@ -59,13 +65,9 @@ class WindowTakeover with WindowListener implements OverlayController {
   Future<void> _queue = Future.value();
 
   /// Whether the window was on screen before a break took it over.
-  ///
-  /// A break has to show the window; ending one used to just drop fullscreen
-  /// and always-on-top, leaving the app sitting in the user's face until they
-  /// dismissed it manually. Every break therefore ended with a chore. The
-  /// window now goes back to whatever it was doing beforehand — which for the
-  /// normal case (app closed to tray) means it disappears on its own.
-  bool _wasVisibleBeforeBreak = true;
+  /// Null outside a break so a failed first entry that retries on the next
+  /// tick preserves the pre-break sample instead of reading its own `show()`.
+  bool? _wasVisibleBeforeBreak;
 
   /// A hide that has been decided but not yet performed, and the number of
   /// consecutive quiet reconciliation ticks it must observe first. Null when
@@ -99,6 +101,9 @@ class WindowTakeover with WindowListener implements OverlayController {
   /// Quiet ticks observed so far against [_hideAfterQuietTicks]. Consecutive,
   /// not cumulative — a busy sample resets it.
   int _quietTicks = 0;
+
+  /// Total ticks spent waiting for a pending hide.
+  int _hideWaitTicks = 0;
 
   @override
   Future<void> init() => _ops.prepare(title: Brand.appName, on: this);
@@ -161,9 +166,12 @@ class WindowTakeover with WindowListener implements OverlayController {
     final leaving = !desired.inBreak && _current.inBreak;
 
     if (desired.inBreak) {
-      // Sampled before `show()`, and only on the way in, so a mid-break
-      // re-assertion (windowed → fullscreen) cannot overwrite it with `true`.
-      if (entering) _wasVisibleBeforeBreak = await _isVisible();
+      // Sampled before `show()`, and only once per break entry, so a failed
+      // first attempt that retries (or a mid-break windowed → fullscreen
+      // update) cannot overwrite it with `true`.
+      if (entering && _wasVisibleBeforeBreak == null) {
+        _wasVisibleBeforeBreak = await _isVisible();
+      }
       _cancelPendingHide(); // a break supersedes an unfinished hide
       await _ops.show();
       // Set these unconditionally in both directions — a previous break may
@@ -175,9 +183,10 @@ class WindowTakeover with WindowListener implements OverlayController {
       await _ops.setAlwaysOnTop(false);
       await _ops.setFullScreen(false);
       // Put the window back the way we found it.
-      if (leaving && restoreVisibility && !_wasVisibleBeforeBreak) {
+      if (leaving && restoreVisibility && !(_wasVisibleBeforeBreak ?? true)) {
         _scheduleHide(after: _postBreakSettleTicks);
       }
+      _wasVisibleBeforeBreak = null;
     }
     _current = desired;
   }
@@ -185,11 +194,13 @@ class WindowTakeover with WindowListener implements OverlayController {
   void _scheduleHide({required int after}) {
     _hideAfterQuietTicks = after;
     _quietTicks = 0;
+    _hideWaitTicks = 0;
   }
 
   void _cancelPendingHide() {
     _hideAfterQuietTicks = null;
     _quietTicks = 0;
+    _hideWaitTicks = 0;
   }
 
   /// Performs a decided hide, once it is safe to unmap the window.
@@ -201,13 +212,15 @@ class WindowTakeover with WindowListener implements OverlayController {
   Future<void> _servicePendingHide() async {
     final required = _hideAfterQuietTicks;
     if (required == null) return;
-    if (!await _rendererQuiesced()) {
+    _hideWaitTicks++;
+    if (await _rendererQuiesced()) {
+      _quietTicks++;
+    } else {
       _quietTicks = 0;
-      return;
     }
-    if (++_quietTicks < required) return;
+    if (_quietTicks < required && _hideWaitTicks < _maxHideWaitTicks) return;
     await _ops.hide();
-    _cancelPendingHide(); // only once the window agrees, as everywhere else
+    if (!await _isVisibleAfterHide()) _cancelPendingHide();
   }
 
   /// Waits for the renderer to stop scheduling frames, up to
@@ -235,22 +248,38 @@ class WindowTakeover with WindowListener implements OverlayController {
     }
   }
 
+  Future<bool> _isVisibleAfterHide() async {
+    try {
+      return await _ops.isVisible();
+    } on Object {
+      return false;
+    }
+  }
+
   /// Closing the window hides it — the engine keeps running. Quitting is
   /// explicit (tray menu, or Ctrl+Q).
   @override
-  void onWindowClose() async {
-    if (_current.inBreak) return; // no closing your way out of a break
-    _scheduleHide(after: 0);
-    unawaited(_enqueue(_servicePendingHide));
-    // Announced on the decision rather than on the unmap: "still running in
-    // the background" is true the moment the close is accepted.
-    onHiddenToBackground?.call();
+  void onWindowClose() {
+    unawaited(
+      _enqueue(() async {
+        if (_current.inBreak) return; // no closing your way out of a break
+        _scheduleHide(after: 0);
+        await _servicePendingHide();
+        // Announced on the decision rather than on the unmap: "still running in
+        // the background" is true the moment the close is accepted.
+        onHiddenToBackground?.call();
+      }),
+    );
   }
 
   @override
-  void onWindowBlur() async {
-    if (_current.inBreak && _current.strict) {
-      await _ops.focus(); // best-effort re-assert during strict
-    }
+  void onWindowBlur() {
+    unawaited(
+      _enqueue(() async {
+        if (_current.inBreak && _current.strict) {
+          await _ops.focus(); // best-effort re-assert during strict
+        }
+      }),
+    );
   }
 }

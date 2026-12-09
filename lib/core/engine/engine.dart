@@ -108,6 +108,11 @@ class BreakEngine {
   Duration _lastBreakTick = Duration.zero;
   Duration? _heldSince;
 
+  /// Whether the current break window has ever held focus. A break that
+  /// never appeared in front of the user (for example, opened behind a
+  /// fullscreen video) must never auto-complete in the background from idle.
+  bool _breakEverFocused = false;
+
   /// Snoozes left, tracked **per break kind**.
   ///
   /// The two kinds run independent, interleavable cycles: snoozing a long
@@ -246,8 +251,8 @@ class BreakEngine {
       case _Mode.warning:
         if (_isAway(input)) break; // resolved by away credit on return
         if (now >= _fireAt) {
-          // The defer cap overrides busy: a break can only be pushed so far.
-          if (input.busy && now - _cycleDue < _config.deferCap) {
+          // Optional cap overrides busy if the user configured a ceiling.
+          if (input.busy && !_deferCapReached(now)) {
             _defer(now);
           } else {
             _startBreak(now);
@@ -256,13 +261,17 @@ class BreakEngine {
 
       case _Mode.deferred:
         if (_isAway(input)) break;
-        if (!input.busy || now - _cycleDue >= _config.deferCap) {
+        if (!input.busy || _deferCapReached(now)) {
+          // If a long break also became due during a long meeting, absorb the
+          // pending micro break so the user gets one movement break, not both.
+          _activeKind = _dueKind(now);
           _rewarn(now); // busy ended (or cap hit) — brief heads-up, then break
         } else if (now >= _deferRecheckAt) {
           _defer(now); // still busy: log continued deferral, keep waiting
         }
 
       case _Mode.inBreak:
+        if (input.breakFocused) _breakEverFocused = true;
         final sinceLastTick = now - _lastBreakTick;
         _lastBreakTick = now;
         if (!_isAttending(input)) {
@@ -419,6 +428,12 @@ class BreakEngine {
 
   // ---- internals -----------------------------------------------------------
 
+  bool _deferCapReached(Duration now) =>
+      _config.deferCap != null && now - _cycleDue >= _config.deferCap!;
+
+  BreakKind _dueKind(Duration now) =>
+      now >= _longDue - _mergeWindow ? BreakKind.long : _nextKind();
+
   bool _isAway(TickInput input) =>
       input.locked || input.idle >= _config.idleFireThreshold;
 
@@ -510,10 +525,15 @@ class BreakEngine {
   /// a cap would simply guarantee the interruption it exists to prevent.
   bool _updateMediaPause(TickInput input) {
     if (input.presenting && !_pausedByMedia) {
-      // A break already on screen is left to finish. The video is behind the
-      // overlay anyway, and abandoning it here would log a BreakEscaped the
-      // user did not earn. The pause takes effect on the next cycle instead.
-      if (_mode == _Mode.inBreak) return false;
+      if (_mode == _Mode.inBreak) {
+        // A break already seen on screen is left to finish (abandoning it
+        // would log a BreakEscaped the user did not earn). If the break never
+        // took focus, the video is in front of it, so stand down cleanly.
+        if (_breakEverFocused) return false;
+        _mode = _Mode.monitoring;
+        _strictNow = false;
+        _heldSince = null;
+      }
       _pausedByMedia = true;
       _presentingApp = input.presentingApp;
       _emit(EnginePausedByMedia(_clock.now(), byApp: input.presentingApp));
@@ -535,7 +555,7 @@ class BreakEngine {
       if (now >= due - _config.warningLead) {
         // Already due (usually well past it). Give the short heads-up rather
         // than seizing the screen the instant the credits roll.
-        _activeKind = _nextKind();
+        _activeKind = _dueKind(now);
         _cycleDue = due;
         _rewarn(now);
       } else {
@@ -585,13 +605,16 @@ class BreakEngine {
   bool _isAttending(TickInput input) =>
       input.breakFocused ||
       input.locked ||
-      input.idle >= _config.idleFireThreshold;
+      (_breakEverFocused &&
+          !input.presenting &&
+          input.idle >= _config.idleFireThreshold);
 
   void _startBreak(Duration now) {
     _mode = _Mode.inBreak;
     _breakEndsAt = now + _config.breakDuration(_activeKind);
     _lastBreakTick = now;
     _heldSince = null;
+    _breakEverFocused = false;
     _strictNow = _snoozesLeftFor(_activeKind) <= 0 && _config.strictMode;
     _emit(BreakStarted(_clock.now(), _activeKind, strict: _strictNow));
   }
