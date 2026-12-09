@@ -96,7 +96,7 @@ class TestHarness {
   /// Wraps [child] in a ProviderScope bound to this harness. The overrides
   /// list must stay an inline literal: Riverpod 3 does not export the
   /// Override type, so it can only exist as an inferred type.
-  Widget wrap(Widget child) {
+  Widget wrap(Widget child, {Future<bool> Function(Uri)? openLink}) {
     return ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
@@ -110,6 +110,7 @@ class TestHarness {
         appLifecycleProvider.overrideWithValue(lifecycle),
         soundPlayerProvider.overrideWithValue(sounds),
         onboardingDoneProvider.overrideWith((ref) => Future.value(true)),
+        if (openLink != null) linkOpenerProvider.overrideWithValue(openLink),
       ],
       child: child,
     );
