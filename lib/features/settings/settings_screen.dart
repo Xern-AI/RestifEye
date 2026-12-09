@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../exercises/exercises_screen.dart';
 import '../plans/plans.dart';
 import '../../app/brand.dart';
 import '../../app/version.dart';
@@ -160,6 +161,21 @@ class SettingsScreen extends ConsumerWidget {
             _MeetingCapTile(config: config, onChanged: notifier.update),
             const _SectionHeader('Exercises'),
             const _IntensityTile(),
+            SwitchListTile(
+              secondary: const Icon(Icons.sports_gymnastics_outlined),
+              title: const Text('Weight-lifting exercises'),
+              subtitle: const Text(
+                'Include dumbbell exercises during movement breaks and in the '
+                'exercise list',
+              ),
+              value:
+                  ref.watch(generalSettingsProvider).value?.weightLifting ??
+                  false,
+              onChanged: (v) => ref
+                  .read(generalSettingsProvider.notifier)
+                  .setWeightLifting(v),
+            ),
+            const _AllExercisesTile(),
             const _SectionHeader('Work hours'),
             _WorkHoursTile(config: config, onChanged: notifier.update),
             _WorkDaysTile(config: config, onChanged: notifier.update),
@@ -317,6 +333,32 @@ class _TrayTile extends ConsumerWidget {
 /// A ceiling rather than a preference: the point is that heavier exercises
 /// are impossible in some rooms, and an overlay suggesting the impossible
 /// teaches people to dismiss overlays.
+class _AllExercisesTile extends ConsumerWidget {
+  const _AllExercisesTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final weightLifting =
+        ref.watch(generalSettingsProvider).value?.weightLifting ?? false;
+    final count = exerciseDeck
+        .where((e) => weightLifting || !e.weightLifting)
+        .length;
+    return ListTile(
+      leading: const Icon(Icons.view_list_outlined),
+      title: const Text('All exercises'),
+      subtitle: Text(
+        weightLifting
+            ? 'Browse all $count exercises, including weight lifting'
+            : 'Browse all $count built-in exercises',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const ExercisesScreen())),
+    );
+  }
+}
+
 class _IntensityTile extends ConsumerWidget {
   const _IntensityTile();
 

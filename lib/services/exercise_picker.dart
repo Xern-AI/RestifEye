@@ -15,6 +15,7 @@ class ExercisePicker {
     this._deck = exerciseDeck,
     Set<String> optOuts = const {},
     this.maxIntensity = ExerciseIntensity.medium,
+    this.includeWeightLifting = false,
     Random? random,
   }) : _optOuts = {...optOuts},
        _random = random ?? Random();
@@ -29,9 +30,15 @@ class ExercisePicker {
   /// user who lowers it mid-session is not shown squats on the next break.
   ExerciseIntensity maxIntensity;
 
+  /// Whether weight-lifting exercises may be picked. Off by default because
+  /// most desks do not have dumbbells nearby.
+  bool includeWeightLifting;
+
   static const _recentWindow = 3;
   static const _recentWeight = 1;
   static const _freshWeight = 10;
+
+  Set<String> get optOuts => Set.unmodifiable(_optOuts);
 
   set optOuts(Set<String> ids) {
     _optOuts
@@ -40,7 +47,11 @@ class ExercisePicker {
   }
 
   Exercise pick(BreakKind tier) {
-    final inTier = _deck.where((e) => e.tier == tier).toList();
+    final inTier = _deck
+        .where(
+          (e) => e.tier == tier && (includeWeightLifting || !e.weightLifting),
+        )
+        .toList();
     var candidates = inTier
         .where(
           (e) =>
