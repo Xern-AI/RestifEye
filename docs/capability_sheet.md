@@ -16,7 +16,7 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 
 **Scheduling that adapts**
 - Two independent break cycles — short eye breaks (20-20-20) and longer movement breaks — that merge when they'd otherwise collide within minutes of each other. *Non-trivial: two interleavable cycles sharing one screen, one budget per cycle.*
-- Meeting deferral: microphone or camera in use, or Do Not Disturb on, postpones a break — capped at 15 minutes so it can't be gamed. *Non-trivial: camera/mic state read from PipeWire, DND from gsettings; the cap is measured from the immutable cycle due-time, not from the deferral.*
+- Meeting deferral: microphone or camera in use, or Do Not Disturb on, postpones a break for the whole meeting by default — with an optional 15 / 30 / 60-minute limit in Settings. *Non-trivial: camera/mic state read from PipeWire (and Windows ConsentStore), DND from gsettings; if a long break becomes due during a long call, it absorbs the pending eye break on exit.*
 - Media and presentation pause: breaks hold while something on screen must not be interrupted. *Non-trivial: built on idle inhibitors rather than audio — video players, fullscreen browser video, slide tools and games take one, background music does not, so a playlist can't suppress breaks all day. Timers are not reset on resume: two hours of video is still two hours of screen time.*
 - Natural-break credit: walking away, locking the screen or suspending counts as the break you were about to be asked for. *Non-trivial: away spans remember whether they were a lock or an idle, and can never be backdated before the last break ended — otherwise sitting out a break gets credited twice.*
 - 30-second pre-break warning, always, before anything takes the screen. *Non-trivial: the warning is taken back down by whatever ends it — the break starting, a snooze, a skip, a pause, a film starting, work hours closing, a settings change. It is reconciled against the engine's live state every second rather than fired off events, so it can never be left sitting in your notification tray after the moment it was about has passed.*
@@ -98,7 +98,7 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 | | RestifEye | Stretchly | Workrave | Safe Eyes |
 |---|---|---|---|---|
 | Wayland idle detection | Mutter IdleMonitor + logind fallback | Electron idle; weak on Wayland | X11-era, effectively unsupported | Yes — `ext-idle-notify` (Smart Pause) |
-| Waits for meetings | Mic/camera **and** DND, capped at 15 min | Manual postpone; pauses on DND | No | Fullscreen-window rule only |
+| Waits for meetings | Mic/camera **and** DND, full meeting (optional limit) | Manual postpone; pauses on DND | No | Fullscreen-window rule only |
 | Waits for video / presentations | Any app holding an idle inhibitor | No | No | Fullscreen active window |
 | Credits a break you already took | Yes — logged as taken (idle, lock, suspend) | No | Idle resets the timer | Smart Pause stops the timer |
 | Can it count a break you worked through? | No — the clock stops when you switch away | Yes | Yes | Yes |
@@ -111,11 +111,11 @@ Honest read: Safe Eyes is the closest competitor and is genuinely good on Waylan
 
 ## Numbers
 
-- **347 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
+- **350 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
 - **1 Hz** deterministic engine tick; monotonic clock for all interval maths, wall clock only where wall clock is the right answer.
 - **52** exercises across 3 intensity tiers (10 eye, 42 movement); **7** tray moods; **5** rendered icon sizes (22–64 px).
 - Break clock held to **5 s per tick** at most while you are away, so a suspend cannot add hours to a break; a **10-second** hold before the "break paused" notice.
-- **2-hour** mood horizon; **3-sample** escalation hysteresis; **15-minute** deferral cap; **30-second** pre-break warning.
+- **2-hour** mood horizon; **3-sample** escalation hysteresis; **no limit** default meeting deferral (optional 15/30/60-min cap); **30-second** pre-break warning.
 - **Zero** network calls except an optional weekly update check. **Zero** runtime dependencies in the AppImage.
 - Screen activity recorded at **1-second** resolution, aggregated into daily rollups with a **24-slot** hourly profile.
 - **25 minutes** is the deep-work threshold; **07:00–22:00** the window outside which screen time is flagged as late.
