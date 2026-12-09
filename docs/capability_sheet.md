@@ -27,8 +27,8 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 - Crash-safe: the schedule is snapshotted and restored, so a restart doesn't hand you a fresh 20 minutes.
 
 **The break itself**
-- 52 illustrated exercises, drawn in code rather than shipped as assets, themed light and dark: 10 for the eyes and 42 for the body, every one with its own looping animation. *Non-trivial: the figures are posed by joint angles, so the same skeleton draws a side stretch and a plank; nothing is a picture file, so it stays crisp at any size and adds nothing to the download.*
-- Three intensity tiers with a user ceiling — seated only, standing stretches, or anything you would do at home in your own room (planks, push-ups, skipping, floor work). *Non-trivial: a squat is impossible in an open-plan office, and an overlay suggesting the impossible teaches people to dismiss overlays.*
+- 60 illustrated exercises, drawn in code rather than shipped as assets, themed light and dark: 10 for the eyes, 42 bodyweight movement exercises, and 8 opt-in weight-lifting (dumbbell) exercises, every one with its own looping animation. *Non-trivial: the figures are posed by joint angles, so the same skeleton draws a side stretch and a plank; nothing is a picture file, so it stays crisp at any size and adds nothing to the download.*
+- Three intensity tiers with a user ceiling — seated only, standing stretches, or anything you would do at home in your own room (planks, push-ups, skipping, floor work) — plus an opt-in Weight-lifting toggle and an "All exercises" browser to preview animations, steps, and mute/unmute exercises. *Non-trivial: a squat is impossible in an open-plan office, and an overlay suggesting the impossible teaches people to dismiss overlays.*
 - "Can't do this exercise" opts an exercise out permanently and swaps in another.
 - Windowed or full-screen breaks, your choice; strict breaks are always full-screen.
 - Strict mode with a logged 3-second hold-to-escape, once the snooze budget is gone.
@@ -104,7 +104,7 @@ RestifEye reminds you to rest your eyes and move, on a schedule that adapts to w
 | Credits a break you already took | Yes — logged as taken (idle, lock, suspend) | No | Idle resets the timer | Smart Pause stops the timer |
 | Can it count a break you worked through? | No — the clock stops when you switch away | Yes | Yes | Yes |
 | Ambient status without a window | 7-mood expressive tray face | Static icon | Static icon | Static icon |
-| Illustrated exercises | 52, 3 intensity tiers | Text ideas | Basic figures | Text instructions |
+| Illustrated exercises | 60 (52 + 8 opt-in weights), 3 tiers | Text ideas | Basic figures | Text instructions |
 | Local-only, no telemetry | Yes | Yes | Yes | Yes |
 | Runtime dependencies | None (AppImage) | Electron | GTK | Python + GTK |
 
@@ -112,9 +112,9 @@ Honest read: Safe Eyes is the closest competitor and is genuinely good on Waylan
 
 ## Numbers
 
-- **356 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
+- **361 automated tests** (89 added for the Windows and Store work, all running on Linux against fakes), `flutter analyze --fatal-infos` clean, pure-Dart engine core testable with no compositor, database or window.
 - **1 Hz** deterministic engine tick; monotonic clock for all interval maths, wall clock only where wall clock is the right answer.
-- **52** exercises across 3 intensity tiers (10 eye, 42 movement); **7** tray moods; **5** rendered icon sizes (22–64 px).
+- **60** exercises across 3 intensity tiers (10 eye, 42 bodyweight movement, 8 opt-in weight-lifting); **7** tray moods; **5** rendered icon sizes (22–64 px).
 - Break clock held to **5 s per tick** at most while you are away, so a suspend cannot add hours to a break; a **10-second** hold before the "break paused" notice.
 - **2-hour** mood horizon; **3-sample** escalation hysteresis; **no limit** default meeting deferral (optional 15/30/60-min cap); **30-second** pre-break warning.
 - **Zero** network calls except an optional weekly update check. **Zero** runtime dependencies in the AppImage.
